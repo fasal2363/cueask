@@ -27,8 +27,8 @@ def jump(seconds: int) -> None:
 # Use: slow the stream down so it looks like typing
 def slow_stream(pieces, delay: float = 0.05):
     for piece in pieces:
-        for word in piece.split(" "):
-            yield word + " "
+        for word in re.findall(r"\S+\s*|\s+", piece):
+            yield word
             time.sleep(delay)
 
 

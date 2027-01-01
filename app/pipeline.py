@@ -57,8 +57,33 @@ def ask(video_id: str, question: str) -> dict:
 
 
 
+# Use: reuse a saved answer, or ask Gemini and save the reply
 def ask_stream(video_id: str, question: str):
-    return answer_stream(question, search(video_id, question))
+    key = " ".join(question.lower().split()).rstrip("?")   # ignore case, spacing, "?"
+    name = f"{video_id}_answers.json"
+
+    for folder in (EXAMPLES_DIR, CACHE_DIR):
+        path = folder / name
+        if path.exists():
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            if key in saved:
+                return iter([saved[key]["answer"]]), saved[key]["timestamps"]
+
+    pieces, times = answer_stream(question, search(video_id, question))
+
+    def stream_and_save():
+        text = ""
+        for piece in pieces:
+            text += piece
+            yield piece
+        # Runs only if the whole answer arrived
+        CACHE_DIR.mkdir(parents=True, exist_ok=True)
+        path = CACHE_DIR / name
+        saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        saved[key] = {"answer": text, "timestamps": times}
+        path.write_text(json.dumps(saved, ensure_ascii=False), encoding="utf-8")
+
+    return stream_and_save(), times
 
 def main():
     result = process_video(input("YouTube link: "))
