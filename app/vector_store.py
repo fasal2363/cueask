@@ -11,12 +11,12 @@ store = Chroma(
 )
 
 # Use: check whether a video is already saved 
-def hash_video(video_id: str) -> bool:
+def has_video(video_id: str) -> bool:
     # Fetch at most 1 matching ID; bool() gives True if one was found
     return bool(store.get(where={'video_id': video_id}, limit=1)['ids'])
 
 # Use: save a video's chunks in the database
-def add_chunk(video_id: str, docs: list) -> None:
+def add_chunks(video_id: str, docs: list) -> None:
     # Unique ID per chunk, such as wjZofJX0v4M_0, wjZofJX0v4M_1
     ids = [f"{video_id}_{i}" for i in range(len(docs))]
     # Embed every chunk and store text, numbers and start time
@@ -40,10 +40,10 @@ def main():
     video_id = get_video_id(input('youtube link : '))
 
     # Process the video only if it isn't saved yet
-    if not hash_video(video_id):
+    if not has_video(video_id):
         lines = get_transcript(video_id)
         docs = chunk_transcript(video_id, lines)
-        add_chunk(video_id, docs)
+        add_chunks(video_id, docs)
 
     # Keep asking until you press Enter on an empty line
     while question := input('\nQuestion (Enter to q): ').strip():
