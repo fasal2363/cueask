@@ -64,6 +64,7 @@ if video:
         summary = video["summary"] or "Summary not available. Process again later."
         st.markdown(link_times(summary, video_id))
 
+    language = st.selectbox("Answer language", ["English", "Malayalam", "Hindi"])
     question = st.chat_input("Ask about this video")
 
     # Use: draw the time buttons for one answer
@@ -85,7 +86,7 @@ if video:
         st.chat_message("user").write(question)
         with st.chat_message("assistant"):
             try:
-                pieces, times = ask_stream(video_id, question)
+                pieces, times = ask_stream(video_id, question, language)
                 text = st.write_stream(slow_stream(pieces))
                 st.session_state.messages.append(
                     (question, {"answer": text, "timestamps": times}))

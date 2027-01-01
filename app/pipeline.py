@@ -75,9 +75,11 @@ def ask(video_id: str, question: str) -> dict:
 
 
 # Use: reuse a saved answer, or ask Gemini and save the reply
-def ask_stream(video_id: str, question: str):
+def ask_stream(video_id: str, question: str, language: str = 'english'):
     question = fix_typos(video_id, question)
     key = " ".join(question.lower().split()).rstrip("?")   # ignore case, spacing, "?"
+    if language != 'english':
+        key = f"{language}|{key}"
     name = f"{video_id}_answers.json"
 
     for folder in (EXAMPLES_DIR, CACHE_DIR):
@@ -87,7 +89,7 @@ def ask_stream(video_id: str, question: str):
             if key in saved:
                 return iter([saved[key]["answer"]]), saved[key]["timestamps"]
 
-    pieces, times = answer_stream(question, search(video_id, question))
+    pieces, times = answer_stream(question, search(video_id, question), language)
 
     def stream_and_save():
         text = ""
