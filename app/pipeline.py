@@ -1,4 +1,7 @@
 import json
+import re
+from difflib import get_close_matches
+from app.vector_store import store
 from app.config import BASE_DIR
 from app.llm import answer, summarize
 from app.transcript import get_video_id, get_transcript, TranscriptUnavailable
@@ -23,6 +26,20 @@ def save(data: dict) -> None:
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     path = CACHE_DIR / f"{data['video_id']}.json"
     path.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
+
+# Use: replace misspelled words with similar words from this video
+def fix_typos(video_id: str, question: str) -> str:
+    texts = store.get(where={"video_id": video_id})["documents"]
+    vocabulary = set(re.findall(r"[a-z]+", " ".join(texts).lower()))
+
+    def fix(match):
+        word = match[0]
+        if len(word) < 5 or word.lower() in vocabulary:
+            return word                      # short or already known
+        close = get_close_matches(word.lower(), vocabulary, n=1, cutoff=0.8)
+        return close[0] if close else word
+
+    return re.sub(r"[A-Za-z]+", fix, question)
 
 # Use: prepare a video for questions
 def process_video(url: str) -> dict:
@@ -59,6 +76,7 @@ def ask(video_id: str, question: str) -> dict:
 
 # Use: reuse a saved answer, or ask Gemini and save the reply
 def ask_stream(video_id: str, question: str):
+    question = fix_typos(video_id, question)
     key = " ".join(question.lower().split()).rstrip("?")   # ignore case, spacing, "?"
     name = f"{video_id}_answers.json"
 

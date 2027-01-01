@@ -68,9 +68,10 @@ if video:
 
     # Use: draw the time buttons for one answer
     def show_times(i, times):
-        for t in times:
-            st.button(f"▶ {format_time(t)}", key=f"{i}_{t}",
-                      on_click=jump, args=(t,))
+        columns = st.columns(8)
+        for n, t in enumerate(times):
+            columns[n % 8].button(f"▶ {format_time(t)}", key=f"{i}_{t}",
+                                  on_click=jump, args=(t,))
 
     # Earlier messages
     for i, (asked, result) in enumerate(st.session_state.messages):
