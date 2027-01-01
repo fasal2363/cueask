@@ -28,7 +28,7 @@ CHROMA_DIR = str(BASE_DIR / "data" / "chroma")
 EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 # Model name to use when generating answers.
-CHAT_MODEL = "gemini-3.6-flash"
+CHAT_MODEL = "gemini-3.5-flash-lite"
 
 # Maximum distance allowed when matching chunks to a question.
 # Lower distance means a closer match.

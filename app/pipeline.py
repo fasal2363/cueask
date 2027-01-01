@@ -5,6 +5,7 @@ from app.transcript import get_video_id, get_transcript, TranscriptUnavailable
 from app.video_fallback import describe_video
 from app.chunking import chunk_transcript
 from app.vector_store import search, has_video, add_chunks
+from app.llm import answer_stream
 
 CACHE_DIR = BASE_DIR / "data" / "cache"         # videos you process
 EXAMPLES_DIR = BASE_DIR / "data" / "examples"   # preloaded videos
@@ -53,6 +54,11 @@ def process_video(url: str) -> dict:
 # Use: answer a question about a processed video
 def ask(video_id: str, question: str) -> dict:
     return answer(question, search(video_id, question))
+
+
+
+def ask_stream(video_id: str, question: str):
+    return answer_stream(question, search(video_id, question))
 
 def main():
     result = process_video(input("YouTube link: "))
