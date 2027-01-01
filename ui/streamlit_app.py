@@ -1,0 +1,71 @@
+import re
+import sys
+from pathlib import Path
+
+# Lets Python find the "app" folder from inside "ui"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import streamlit as st
+from app.pipeline import process_video, ask
+from app.llm import format_time
+
+
+# Use: turn [15:46] in the summary into a YouTube link
+def link_times(text: str, video_id: str) -> str:
+    def to_link(m):
+        seconds = int(m[1]) * 60 + int(m[2])
+        return f"[{m[1]}:{m[2]}](https://youtu.be/{video_id}?t={seconds})"
+    return re.sub(r"\[(\d+):(\d{2})\]", to_link, text)
+
+
+# Use: move the player to a time
+def jump(seconds: int) -> None:
+    st.session_state.start = seconds
+
+
+st.set_page_config(page_title="CueAsk", layout="wide")
+st.title("CueAsk")
+st.caption("Ask a YouTube video, jump to the moment")
+
+st.session_state.setdefault("messages", [])   # this session's chat
+st.session_state.setdefault("start", 0)       # player position
+
+url = st.text_input("Paste a YouTube link")
+if st.button("Process video") and url:
+    with st.spinner("Preparing the video..."):
+        try:
+            st.session_state.video = process_video(url)
+            st.session_state.messages = []
+            st.session_state.start = 0
+        except Exception as error:
+            st.error(f"Could not process: {str(error)[:150]}")
+
+video = st.session_state.get("video")
+if video:
+    video_id = video["video_id"]
+    left, right = st.columns(2)
+
+    with left:
+        st.video(f"https://www.youtube.com/watch?v={video_id}",
+                 start_time=st.session_state.start)
+    with right:
+        st.subheader("Summary and topics")
+        summary = video["summary"] or "Summary not available. Process again later."
+        st.markdown(link_times(summary, video_id))
+
+    question = st.chat_input("Ask about this video")
+    if question:
+        with st.spinner("Searching..."):
+            try:
+                result = ask(video_id, question)
+                st.session_state.messages.append((question, result))
+            except Exception as error:
+                st.error(f"Could not answer: {str(error)[:150]}")
+
+    for i, (asked, result) in enumerate(st.session_state.messages):
+        st.chat_message("user").write(asked)
+        with st.chat_message("assistant"):
+            st.markdown(result["answer"])
+            for t in result["timestamps"]:
+                st.button(f"▶ {format_time(t)}", key=f"{i}_{t}",
+                          on_click=jump, args=(t,))
